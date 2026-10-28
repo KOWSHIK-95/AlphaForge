@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
+# pyrefly: ignore[missing-import]
 import pytest
 
 import alphaforge.analytics.portfolio as portfolio_analytics
@@ -118,6 +119,10 @@ def test_portfolio_volatility_reuses_sample_volatility_and_annualization():
     assert calculate_portfolio_volatility(returns, annualize=True) == pytest.approx(
         returns.std(ddof=1) * math.sqrt(252)
     )
+    assert calculate_portfolio_volatility(returns, annualize=True, periods_per_year=12) == pytest.approx(
+        returns.std(ddof=1) * math.sqrt(12)
+    )
+
 
 
 def test_portfolio_sharpe_uses_effective_annual_risk_free_rate():

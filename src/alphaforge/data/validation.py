@@ -38,15 +38,31 @@ def normalize_tickers(tickers: Sequence[str]) -> list[str]:
 
 
 def _normalize_date(value: object) -> pd.Timestamp:
-    if value is None or pd.isna(value):
+    # Bare integers and floats would be silently accepted by pd.Timestamp() and
+    # interpreted as nanoseconds since epoch, producing a wrong date with no error.
+    # Reject them explicitly so callers receive a clear ValueError instead.
+    if isinstance(value, (int, float)):
+        raise ValueError(f"invalid market data date: {value!r}.")
+    # Guard pd.isna() against TypeError: it raises when passed array-like objects
+    # rather than scalars.  Checking None first avoids that path for the common case.
+    if value is None:
+        raise ValueError("market data dates must not be missing.")
+    try:
+        is_missing = pd.isna(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        is_missing = False
+    if is_missing:
         raise ValueError("market data dates must not be missing.")
     try:
         date = pd.Timestamp(value)
     except (TypeError, ValueError, OverflowError) as error:
         raise ValueError(f"invalid market data date: {value!r}.") from error
 
+    # tz_convert(None) strips the timezone by converting to UTC first, then
+    # dropping the tzinfo.  tz_localize(None) raises TypeError on already-aware
+    # Timestamps in certain pandas versions.
     if date.tzinfo is not None:
-        date = date.tz_localize(None)
+        date = date.tz_convert(None)
     return date.normalize()
 
 

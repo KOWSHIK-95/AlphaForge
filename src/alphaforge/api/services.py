@@ -62,14 +62,19 @@ def calculate_analytics(request: AnalyticsRequest) -> dict[str, Any]:
         "max_drawdown": calculate_max_drawdown(prices),
     }
     if len(valid_returns) >= 2:
-        result["volatility"] = calculate_portfolio_volatility(valid_returns)
+        vol = calculate_portfolio_volatility(valid_returns)
+        result["volatility"] = vol
         result["annualized_volatility"] = calculate_portfolio_volatility(
-            valid_returns, annualize=True
+            valid_returns, annualize=True, periods_per_year=request.periods_per_year
         )
-        result["sharpe_ratio"] = calculate_portfolio_sharpe_ratio(
-            valid_returns,
-            risk_free_rate=request.risk_free_rate,
-            periods_per_year=request.periods_per_year,
+        result["sharpe_ratio"] = (
+            calculate_portfolio_sharpe_ratio(
+                valid_returns,
+                risk_free_rate=request.risk_free_rate,
+                periods_per_year=request.periods_per_year,
+            )
+            if vol not in (None, 0.0)
+            else None
         )
     else:
         result.update(
@@ -86,17 +91,22 @@ def calculate_portfolio(request: PortfolioRequest) -> dict[str, Any]:
     result: dict[str, Any] = {}
     if weights is not None:
         portfolio_returns = calculate_portfolio_returns(asset_returns, weights)
+        vol = calculate_portfolio_volatility(portfolio_returns)
         result.update(
             returns=series_values(portfolio_returns),
             cumulative_returns=series_values(calculate_cumulative_returns(portfolio_returns)),
-            volatility=calculate_portfolio_volatility(portfolio_returns),
+            volatility=vol,
             annualized_volatility=calculate_portfolio_volatility(
-                portfolio_returns, annualize=True
+                portfolio_returns, annualize=True, periods_per_year=request.periods_per_year
             ),
-            sharpe_ratio=calculate_portfolio_sharpe_ratio(
-                portfolio_returns,
-                risk_free_rate=request.risk_free_rate,
-                periods_per_year=request.periods_per_year,
+            sharpe_ratio=(
+                calculate_portfolio_sharpe_ratio(
+                    portfolio_returns,
+                    risk_free_rate=request.risk_free_rate,
+                    periods_per_year=request.periods_per_year,
+                )
+                if vol not in (None, 0.0)
+                else None
             ),
             max_drawdown=calculate_portfolio_max_drawdown(portfolio_returns),
             var=calculate_historical_var(portfolio_returns, request.confidence_level),
@@ -108,19 +118,17 @@ def calculate_portfolio(request: PortfolioRequest) -> dict[str, Any]:
         else {}
     )
     if request.optimization != "none":
-        optimizer = (
-            optimize_minimum_volatility
-            if request.optimization == "minimum_volatility"
-            else optimize_maximum_sharpe
-        )
         if request.optimization == "maximum_sharpe":
-            optimized = optimizer(
+            optimized = optimize_maximum_sharpe(
                 asset_returns,
                 risk_free_rate=request.risk_free_rate,
                 periods_per_year=request.periods_per_year,
             )
         else:
-            optimized = optimizer(asset_returns, periods_per_year=request.periods_per_year)
+            optimized = optimize_minimum_volatility(
+                asset_returns,
+                periods_per_year=request.periods_per_year,
+            )
         optimized_returns = calculate_portfolio_returns(asset_returns, optimized.weights)
         result["optimization"] = {
             "weights": {str(key): float(value) for key, value in optimized.weights.items()},

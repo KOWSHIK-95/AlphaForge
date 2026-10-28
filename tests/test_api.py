@@ -1,4 +1,5 @@
 import pandas as pd
+# pyrefly: ignore[missing-import]
 import pytest
 from fastapi.testclient import TestClient
 
@@ -159,3 +160,53 @@ def test_backtest_rejects_invalid_strategy_configuration():
         },
     )
     assert response.status_code == 422
+
+
+def test_analytics_supports_custom_risk_free_rate_and_periods():
+    response = client_for().post(
+        "/analytics",
+        json={
+            "prices": [100.0, 102.0, 101.0, 105.0, 107.0],
+            "risk_free_rate": 0.02,
+            "periods_per_year": 12,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["returns"]) == 5
+    assert body["returns"][0] is None
+    assert body["returns"][1] == pytest.approx(0.02)
+    assert body["annualized_volatility"] is not None
+    assert body["sharpe_ratio"] is not None
+
+
+def test_analytics_handles_constant_prices():
+    response = client_for().post(
+        "/analytics",
+        json={"prices": [100.0, 100.0, 100.0, 100.0]},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["max_drawdown"] == 0.0
+    assert body["annualized_volatility"] == 0.0
+    assert body["sharpe_ratio"] is None
+
+
+def test_analytics_rejects_empty_prices_and_invalid_periods():
+    assert client_for().post("/analytics", json={"prices": []}).status_code == 422
+    assert (
+        client_for()
+        .post("/analytics", json={"prices": [100], "periods_per_year": 0})
+        .status_code
+        == 422
+    )
+
+
+def test_market_data_engine_dependency_is_singleton():
+    app.dependency_overrides.clear()
+    engine1 = get_market_data_engine()
+    engine2 = get_market_data_engine()
+    assert engine1 is engine2
+    assert engine1._provider is engine2._provider
+
+

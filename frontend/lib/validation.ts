@@ -1,6 +1,6 @@
 import { normalizeTickers } from "@/lib/api";
 
-export const MAX_FRONTEND_TICKERS = 20;
+export const MAX_FRONTEND_TICKERS = 50;
 
 export function parseFiniteNumber(value: string, label: string, minimum?: number): number {
   const parsed = Number(value);

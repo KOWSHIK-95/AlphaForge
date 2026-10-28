@@ -32,15 +32,22 @@ export function alignReturns(rows: MarketBar[], tickers: string[]): AlignedRetur
   const dates: string[] = [];
   let dropped = 0;
 
+  // Precompute previous observation date per ticker once to avoid repeated O(N log N) sorting
+  const prevDateByTicker = new Map<string, Map<string, string>>();
+  for (const ticker of tickers) {
+    const dateMap = new Map<string, string>();
+    const sortedDates = [...(byTicker.get(ticker)?.keys() ?? [])].sort();
+    for (let i = 1; i < sortedDates.length; i += 1) {
+      dateMap.set(sortedDates[i], sortedDates[i - 1]);
+    }
+    prevDateByTicker.set(ticker, dateMap);
+  }
+
   for (let index = 1; index < commonDates.length; index += 1) {
     const previousDate = commonDates[index - 1];
     const currentDate = commonDates[index];
     const intervalIsConsecutiveForEveryAsset = tickers.every((ticker) => {
-      const points = [...(byTicker.get(ticker)?.entries() ?? [])]
-        .map(([date, price]) => ({ date, price }))
-        .sort((left, right) => left.date.localeCompare(right.date));
-      const currentIndex = points.findIndex((point) => point.date === currentDate);
-      return currentIndex > 0 && points[currentIndex - 1]?.date === previousDate;
+      return prevDateByTicker.get(ticker)?.get(currentDate) === previousDate;
     });
 
     if (!intervalIsConsecutiveForEveryAsset) {

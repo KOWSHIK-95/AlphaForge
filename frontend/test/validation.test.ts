@@ -4,7 +4,7 @@ import { parseFiniteNumber, validateDateRange, validateTickerInput } from "@/lib
 describe("frontend request validation", () => {
   it("rejects non-finite numeric input and oversized universes", () => {
     expect(() => parseFiniteNumber("not-a-number", "Capital")).toThrow("Capital");
-    expect(() => validateTickerInput(Array.from({ length: 21 }, (_, index) => `T${index}`).join(","))).toThrow("no more than");
+    expect(() => validateTickerInput(Array.from({ length: 51 }, (_, index) => `T${index}`).join(","))).toThrow("no more than");
   });
 
   it("rejects invalid and excessively long date ranges", () => {

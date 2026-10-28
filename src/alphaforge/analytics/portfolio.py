@@ -185,10 +185,20 @@ def calculate_cumulative_returns(portfolio_returns: pd.Series) -> pd.Series:
 def calculate_portfolio_volatility(
     portfolio_returns: pd.Series,
     annualize: bool = False,
+    periods_per_year: int = 252,
 ) -> float:
-    """Calculate sample portfolio volatility, optionally annualized by sqrt(252)."""
+    """Calculate sample portfolio volatility, optionally annualized.
+
+    When ``annualize`` is True, the daily (or per-period) standard deviation
+    is multiplied by ``sqrt(periods_per_year)``.  The parameter defaults to
+    252 (trading days) to preserve the existing API contract.
+    """
+    _validate_periods_per_year(periods_per_year)
     _validate_return_series(portfolio_returns, minimum_observations=2)
-    return calculate_volatility(portfolio_returns, annualize=annualize)
+    vol = calculate_volatility(portfolio_returns, annualize=False)
+    if annualize:
+        vol *= math.sqrt(periods_per_year)
+    return vol
 
 
 def calculate_portfolio_sharpe_ratio(

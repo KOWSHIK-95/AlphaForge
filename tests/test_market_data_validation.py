@@ -85,3 +85,31 @@ def test_normalize_tickers_validates_and_deduplicates():
         normalize_tickers([])
     with pytest.raises(ValueError):
         normalize_tickers([" "])
+
+
+def test_normalize_date_rejects_bare_integers_and_floats():
+    from alphaforge.data.validation import _normalize_date
+
+    with pytest.raises(ValueError, match="invalid market data date"):
+        _normalize_date(12345)
+    with pytest.raises(ValueError, match="invalid market data date"):
+        _normalize_date(1700000000.0)
+
+
+def test_normalize_date_handles_missing_and_nat():
+    from alphaforge.data.validation import _normalize_date
+
+    with pytest.raises(ValueError, match="missing"):
+        _normalize_date(None)
+    with pytest.raises(ValueError, match="missing"):
+        _normalize_date(pd.NaT)
+
+
+def test_normalize_date_converts_timezone_aware_timestamps():
+    from alphaforge.data.validation import _normalize_date
+
+    aware = pd.Timestamp("2025-01-02 14:30:00", tz="UTC")
+    normalized = _normalize_date(aware)
+    assert normalized == pd.Timestamp("2025-01-02")
+    assert normalized.tzinfo is None
+

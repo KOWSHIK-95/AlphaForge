@@ -321,8 +321,8 @@ def _build_result(
     observed_returns = returns.iloc[1:]
     volatility = None
     if len(observed_returns) >= 2:
-        volatility = calculate_portfolio_volatility(observed_returns) * math.sqrt(
-            periods_per_year
+        volatility = calculate_portfolio_volatility(
+            observed_returns, annualize=True, periods_per_year=periods_per_year
         )
     sharpe = None
     if len(observed_returns) >= 2 and volatility not in (None, 0.0):

@@ -16,3 +16,8 @@ export const inputClass = "field-control";
 export function Notice({ children, tone = "error" }: { children: ReactNode; tone?: "error" | "info" | "success" }) {
   return <div role={tone === "error" ? "alert" : "status"} className={`notice ${tone === "error" ? "notice-error" : tone === "success" ? "notice-success" : "notice-info"}`}>{children}</div>;
 }
+
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div className={`animate-pulse rounded bg-slate-800/70 ${className}`} />;
+}
+
