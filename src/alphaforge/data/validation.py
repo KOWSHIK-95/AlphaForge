@@ -1,3 +1,5 @@
+"""Market data validation, normalization, and ticker utilities."""
+
 from collections.abc import Sequence
 
 import pandas as pd
@@ -110,7 +112,7 @@ def validate_market_data(data: pd.DataFrame) -> pd.DataFrame:
         ):
             raise TypeError(f"{column} values must be real numeric values.")
         values = result[column].dropna()
-        if not values.map(lambda value: pd.notna(value) and abs(value) != float("inf")).all():
+        if values.abs().eq(float("inf")).any():
             raise ValueError(f"{column} values must be finite.")
         if column in PRICE_COLUMNS and values.le(0).any():
             raise ValueError(f"{column} prices must be positive.")

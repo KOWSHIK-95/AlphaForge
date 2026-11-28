@@ -108,19 +108,17 @@ def calculate_portfolio(request: PortfolioRequest) -> dict[str, Any]:
         else {}
     )
     if request.optimization != "none":
-        optimizer = (
-            optimize_minimum_volatility
-            if request.optimization == "minimum_volatility"
-            else optimize_maximum_sharpe
-        )
         if request.optimization == "maximum_sharpe":
-            optimized = optimizer(
+            optimized = optimize_maximum_sharpe(
                 asset_returns,
                 risk_free_rate=request.risk_free_rate,
                 periods_per_year=request.periods_per_year,
             )
         else:
-            optimized = optimizer(asset_returns, periods_per_year=request.periods_per_year)
+            optimized = optimize_minimum_volatility(
+                asset_returns,
+                periods_per_year=request.periods_per_year,
+            )
         optimized_returns = calculate_portfolio_returns(asset_returns, optimized.weights)
         result["optimization"] = {
             "weights": {str(key): float(value) for key, value in optimized.weights.items()},

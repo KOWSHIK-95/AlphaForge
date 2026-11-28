@@ -316,7 +316,7 @@ def _build_result(
     positions.index.name = "date"
     realized_pnl = pd.Series(realized_values, index=dates, name="realized_pnl")
     unrealized_pnl = pd.Series(unrealized_values, index=dates, name="unrealized_pnl")
-    returns = equity.pct_change(fill_method=None).fillna(0.0).rename("return")
+    returns = equity.pct_change().fillna(0.0).rename("return")
     cumulative_returns = calculate_cumulative_returns(returns)
     observed_returns = returns.iloc[1:]
     volatility = None
@@ -345,7 +345,7 @@ def _build_result(
             name=f"{benchmark}_equity",
         )
         benchmark_returns = (
-            benchmark_equity.pct_change(fill_method=None)
+            benchmark_equity.pct_change()
             .fillna(0.0)
             .rename("benchmark_return")
         )
